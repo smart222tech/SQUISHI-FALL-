@@ -1,17 +1,1 @@
-# Roadmap
-
-## Build 1 — Core prototype
-- [x] Android export and core loop
-
-## Build 2 — Third-person descent
-- [x] Title screen and icon
-- [x] Touch drag and double-tap jump
-- [x] Perspective track, rocks and trees
-- [x] Pop collectibles and skin shop
-- [x] Procedural audio
-- [ ] Android device validation
-
-## Build 3
-- [ ] Refine mountain slope, animation and camera
-- [ ] Improve music, sound and obstacle variety
-- [ ] Tune difficulty and touch feel after playtest
+# Roadmap\n\n## Build 1 — Core prototype\n- [x] Android export and core loop\n\n## Build 2 — Perspective prototype\n- [x] Title screen and icon\n- [x] Touch drag and double-tap jump\n- [x] Collectibles, skin shop and procedural audio\n\n## Build 3 — Real 3D mountain fall\n- [x] Replace lane illusion with a wide 3D terrain mesh\n- [x] Generate irregular slope, ridges and height variation\n- [x] Use terrain collision and gravity-driven CharacterBody3D movement\n- [x] Add third-person follow camera and 3D obstacles/collectibles\n- [ ] Verify runtime stability and performance on Android device\n\n## Build 4 — Gameplay production pass\n- [ ] Add robust terrain chunk streaming for effectively endless downhill runs\n- [ ] Add proper physical obstacle collision and richer character fall/recovery animations\n- [ ] Add sound mix, settings, pause and accessibility controls\n- [ ] Tune mountain difficulty and performance from device playtests\n
