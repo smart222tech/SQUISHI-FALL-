@@ -1,28 +1,28 @@
-# Build Report — Build 1
+# Build Report — Build 2
 
 ## 1. Cycle
-Build 1 — playable core prototype.
+Build 2 — third-person descent.
 
-## 2. Baseline inspection
-The repository initially contained a concept README and an empty workflow file; no Godot project or Android export configuration was present.
+## 2. Baseline
+Build 1 playable prototype; user confirmed it runs.
 
 ## 3. Implemented
-Created the Godot project, main scene, gameplay script, procedural slime/rock visuals, Android export preset and CI workflow.
+Title, icon, touch drag, double tap jump, skins, coins and audio.
 
 ## 4. Gameplay
-Player steering, obstacle spawning, collision handling, distance scoring, saved best score and restart are implemented.
+Perspective track with rocks, trees and collectible Squishi. Collision ends run unless jumping.
 
 ## 5. UI and art
-Portrait HUD, touch buttons, game-over panel, mountain silhouettes and procedural character/obstacle drawings.
+Procedural rear-view player, title screen, skin selection and pop particles.
 
-## 6. Automated checks
-GitHub Actions imports the project, performs a headless startup check and exports a debug APK.
+## 6. Tests
+CI import, startup and Android export scheduled. Device playtest pending.
 
 ## 7. Build status
-First CI run completed Godot import and startup validation but failed Android export. The export preset validation returned an empty configuration error. Diagnosis: ETC2/ASTC texture compression was disabled in project settings, which Android export requires. Enabled `rendering/textures/vram_compression/import_etc2_astc=true`; rebuild pending.
+Version 0.2.0, code 2. Check Actions for actual export result.
 
 ## 8. Documentation
-README, CHANGELOG, ROADMAP, DEVELOPMENT_STATUS and this report updated.
+README, CHANGELOG, ROADMAP and DEVELOPMENT_STATUS updated.
 
 ## 9. Next steps
-Inspect CI logs, fix any engine/export issues, download and install the APK, then use playtest feedback for Build 2.
+Install APK and evaluate touch, perspective, music and difficulty.
