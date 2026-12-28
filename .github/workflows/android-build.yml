@@ -63,7 +63,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SQUISHI-FALL-Build-1-APK
+          name: SQUISHI-FALL-Build-2-APK
           path: build/SquishiFall.apk
           if-no-files-found: error
           retention-days: 14
