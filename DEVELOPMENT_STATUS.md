@@ -1,7 +1,1 @@
-# Development Status
-
-- Current cycle: Build 2
-- Engine: Godot 4.4.1
-- Target: Android portrait, version 0.2.0 (2)
-- Implemented: title, icon, music, drag, jump, perspective, collectibles, skins and effects.
-- Validation: CI export pending; Android device testing pending.
+# Development Status\n\n- Current cycle: Build 3\n- Engine: Godot 4.4.1\n- Target: Android portrait, version 0.3.0 (3)\n- Gameplay architecture: real 3D Node3D world; procedural uneven mountain mesh and collision; gravity-driven CharacterBody3D; third-person follow camera.\n- Preserved systems: title/menu, touch steering, double-tap jump, 3D obstacles and collectibles, coins, skins, persistence and audio.\n- Validation: source committed; Android CI import/export and device runtime verification are required before calling this release fully validated.\n
