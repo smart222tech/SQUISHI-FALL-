@@ -36,7 +36,11 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	score += delta * (12.0 + difficulty * 2.0)
 	difficulty = minf(2.4, 1.0 + elapsed / 55.0)
-	var direction := Input.get_axis("move_left", "move_right")
+	var direction := 0.0
+	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
+		direction -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
+		direction += 1.0
 	if left_pressed:
 		direction -= 1.0
 	if right_pressed:
