@@ -285,10 +285,10 @@ func _draw() -> void:
 			if int(o.kind) == 1:
 				_slime(p,r,Color("#ffc66b"))
 			elif int(o.kind) == 2:
-				draw_rect(Rect2(p.x-r*.13,p.y-r*.1,r*.26,r*.9),Color("#684d3e"))
-				draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r*1.6),p+Vector2(-r,-r*.05),p+Vector2(r,-r*.05)]),Color("#3c9877"))
+				draw_rect(Rect2(p.x-r*0.13,p.y-r*0.1,r*0.26,r*0.9),Color("#684d3e"))
+				draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r*1.6),p+Vector2(-r,-r*0.05),p+Vector2(r,-r*0.05)]),Color("#3c9877"))
 			else:
-				draw_colored_polygon(PackedVector2Array([p+Vector2(-r, r*.5),p+Vector2(-r*.8,-r*.4),p+Vector2(0,-r),p+Vector2(r*.8,-r*.5),p+Vector2(r,r*.5),p+Vector2(0,r*.8)]),Color("#748989"))
+				draw_colored_polygon(PackedVector2Array([p+Vector2(-r, r*0.5),p+Vector2(-r*0.8,-r*0.4),p+Vector2(0,-r),p+Vector2(r*0.8,-r*0.5),p+Vector2(r,r*0.5),p+Vector2(0,r*0.8)]),Color("#748989"))
 		var p := _project(lane, 1.0)
 		var lift := sin(jump / 0.65 * PI) * 95.0
 		draw_circle(p + Vector2(0, 27), 38, Color(0,0,0,0.28))
@@ -302,19 +302,19 @@ func _draw() -> void:
 		draw_circle(p.pos, 5, p.color)
 
 func _back_slime(p: Vector2, r: float, c: Color) -> void:
-	draw_circle(p + Vector2(0,r*.15),r,Color("#102b35"))
+	draw_circle(p + Vector2(0,r*0.15),r,Color("#102b35"))
 	draw_circle(p,r,c)
-	draw_circle(p+Vector2(-r*.25,-r*.4),r*.35,c.lightened(.35))
-	draw_arc(p+Vector2(0,r*.1),r*.72,0.2,2.7,24,c.darkened(.2),3)
+	draw_circle(p+Vector2(-r*0.25,-r*0.4),r*0.35,c.lightened(0.35))
+	draw_arc(p+Vector2(0,r*0.1),r*0.72,0.2,2.7,24,c.darkened(0.2),3)
 
 func _slime(p: Vector2, r: float, c: Color) -> void:
-	draw_circle(p + Vector2(0,r*.15),r,Color("#102b35"))
+	draw_circle(p + Vector2(0,r*0.15),r,Color("#102b35"))
 	draw_circle(p,r,c)
-	draw_circle(p+Vector2(-r*.25,-r*.4),r*.35,c.lightened(.35))
-	draw_circle(p+Vector2(-r*.28,-r*.55),r*.12,Color.WHITE)
-	draw_circle(p+Vector2(-r*.28,r*.05),r*.09,Color("#173d49"))
-	draw_circle(p+Vector2(r*.28,r*.05),r*.09,Color("#173d49"))
-	draw_arc(p+Vector2(0,r*.23),r*.18,0.1,PI-.1,16,Color("#173d49"),2)
+	draw_circle(p+Vector2(-r*0.25,-r*0.4),r*0.35,c.lightened(0.35))
+	draw_circle(p+Vector2(-r*0.28,-r*0.55),r*0.12,Color.WHITE)
+	draw_circle(p+Vector2(-r*0.28,r*0.05),r*0.09,Color("#173d49"))
+	draw_circle(p+Vector2(r*0.28,r*0.05),r*0.09,Color("#173d49"))
+	draw_arc(p+Vector2(0,r*0.23),r*0.18,0.1,PI-0.1,16,Color("#173d49"),2)
 
 func _load_save() -> void:
 	var cfg := ConfigFile.new()
