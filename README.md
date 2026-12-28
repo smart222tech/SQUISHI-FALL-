@@ -1,18 +1,1 @@
-# SQUISHI FALL
-
-**Build 2 — third-person mountain descent**  
-Godot 4.4.1 · Android · Portrait · PVUL
-
-## Play
-- Start with LET SQUISHI FALL on the musical title screen.
-- Drag on the screen to steer; double tap to jump. No arrow buttons.
-- Avoid rocks and trees; collect other Squishi to pop them and earn coins.
-- Spend coins in SKINS; unlocks, selected skin and best distance are saved.
-- Procedural music, sound effects and pop particles.
-
-## Android APK
-GitHub Actions exports a debug APK as SQUISHI-FALL-Build-2-APK. Install on Android after a successful workflow. Package com.pvul.squishifall, version 0.2.0 (2).
-
-## Development
-Open project.godot in Godot 4.4.1. Desktop: mouse drag and double click.
-The current perspective and visuals are procedural prototype art; device testing remains necessary.
+# SQUISHI FALL\n\n**Build 3 — true 3D mountain fall**  \nGodot 4.4.1 · Android · Portrait · PVUL\n\n## Gameplay\n- A real 3D third-person camera follows Squishi down a wide, uneven mountain slope.\n- The ground is a generated 3D terrain mesh with irregular ridges, bumps and changing elevation — there is no fixed lane or road.\n- Gravity and character-body movement make Squishi descend, briefly leave the ground over terrain changes, and land again.\n- Drag left/right to steer across the mountain; double-tap while grounded to jump.\n- Avoid rocks and trees, collect Squishi coins, unlock skins and keep your best distance.\n\n## Android APK\nGitHub Actions exports a debug APK as SQUISHI-FALL-Build-3-APK. Package com.pvul.squishifall, version 0.3.0 (3).\n\n## Development\nOpen project.godot in Godot 4.4.1. Desktop: mouse drag and double click. Procedural terrain and objects are generated at runtime.\n
