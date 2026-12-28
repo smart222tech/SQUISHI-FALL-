@@ -9,4 +9,4 @@ func _draw() -> void:
 	draw_circle(Vector2(10, 2), 3.2, Color("#173d49"))
 	draw_circle(Vector2(-19, 10), 5, Color(1.0, 0.48, 0.55, 0.7))
 	draw_circle(Vector2(19, 10), 5, Color(1.0, 0.48, 0.55, 0.7))
-	draw_arc(Rect2(-7, 5, 14, 11), 0.15, PI - 0.3, 16, Color("#173d49"), 2.0)
+	draw_arc(Vector2(0, 9), 7.0, 0.2, PI - 0.2, 16, Color("#173d49"), 2.0)
