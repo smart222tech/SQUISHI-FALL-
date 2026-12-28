@@ -4,6 +4,6 @@
 - Engine: Godot 4.4.1
 - Target: Android, portrait
 - Gameplay: core loop implemented
-- Export: GitHub Actions workflow added; awaiting first CI result
-- Runtime validation: pending CI execution
+- Export: first Android export failed because ETC2/ASTC texture compression was disabled; fix committed, rebuild pending
+- Runtime validation: Godot headless import and startup passed in CI
 - Device validation: pending APK installation and user playtest
