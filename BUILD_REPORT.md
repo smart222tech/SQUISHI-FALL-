@@ -19,7 +19,7 @@ Portrait HUD, touch buttons, game-over panel, mountain silhouettes and procedura
 GitHub Actions imports the project, performs a headless startup check and exports a debug APK.
 
 ## 7. Build status
-Not yet verified. The APK is available only after the GitHub Actions run succeeds and uploads its artifact.
+First CI run completed Godot import and startup validation but failed Android export. The export preset validation returned an empty configuration error. Diagnosis: ETC2/ASTC texture compression was disabled in project settings, which Android export requires. Enabled `rendering/textures/vram_compression/import_etc2_astc=true`; rebuild pending.
 
 ## 8. Documentation
 README, CHANGELOG, ROADMAP, DEVELOPMENT_STATUS and this report updated.
