@@ -486,7 +486,8 @@ func _create_world_object(kind: String, at: Vector3) -> void:
 		trunk.position.y = 1.1
 		root.add_child(trunk)
 		var crown := MeshInstance3D.new()
-		var crown_mesh := ConeMesh.new()
+		var crown_mesh := CylinderMesh.new()
+		crown_mesh.top_radius = 0.0
 		crown_mesh.bottom_radius = 1.0
 		crown_mesh.height = 2.8
 		crown.mesh = crown_mesh
