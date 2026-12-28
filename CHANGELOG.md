@@ -6,3 +6,10 @@
 - Added distance scoring, local best-score persistence and restart.
 - Added procedural mountain, slime and rock visuals.
 - Added Android export preset and GitHub Actions APK workflow.
+
+## Build 2 — 2026-12-28
+- Added title screen, music, start button and application icon.
+- Replaced arrows with drag steering and double-tap jump.
+- Added third-person perspective, trees, collectible Squishi and pop effects.
+- Added coin-funded skins and persistent progression.
+- Added procedural sound effects and Android version 0.2.0.
