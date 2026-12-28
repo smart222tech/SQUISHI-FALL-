@@ -227,7 +227,7 @@ func _process(delta: float) -> void:
 		hit_flash = maxf(0.0, hit_flash - delta)
 		spawn -= delta
 		if spawn <= 0:
-			objects.append({"lane": randf_range(-0.88, 0.88), "z": 0.0, "kind": 1 if randf() < 0.34 else 0})
+			objects.append({"lane": randf_range(-0.88, 0.88), "z": 0.0, "kind": 1 if randf() < 0.34 else (2 if randf() < 0.35 else 0)})
 			spawn = randf_range(0.8, 1.25)
 		var speed := 0.28 + minf(elapsed / 220.0, 0.22)
 		for i in range(objects.size() - 1, -1, -1):
@@ -284,12 +284,15 @@ func _draw() -> void:
 			var r := 8.0 + 29.0 * z * z
 			if int(o.kind) == 1:
 				_slime(p,r,Color("#ffc66b"))
+			elif int(o.kind) == 2:
+				draw_rect(Rect2(p.x-r*.13,p.y-r*.1,r*.26,r*.9),Color("#684d3e"))
+				draw_colored_polygon(PackedVector2Array([p+Vector2(0,-r*1.6),p+Vector2(-r,-r*.05),p+Vector2(r,-r*.05)]),Color("#3c9877"))
 			else:
 				draw_colored_polygon(PackedVector2Array([p+Vector2(-r, r*.5),p+Vector2(-r*.8,-r*.4),p+Vector2(0,-r),p+Vector2(r*.8,-r*.5),p+Vector2(r,r*.5),p+Vector2(0,r*.8)]),Color("#748989"))
 		var p := _project(lane, 1.0)
 		var lift := sin(jump / 0.65 * PI) * 95.0
 		draw_circle(p + Vector2(0, 27), 38, Color(0,0,0,0.28))
-		_slime(p - Vector2(0,lift), 43, SKINS[skin])
+		_back_slime(p - Vector2(0,lift), 43, SKINS[skin])
 	else:
 		_slime(Vector2(270, 420), 95, SKINS[skin])
 		if mode == "skins":
@@ -297,6 +300,12 @@ func _draw() -> void:
 				_slime(Vector2(73,231+i*112),30,SKINS[i])
 	for p in particles:
 		draw_circle(p.pos, 5, p.color)
+
+func _back_slime(p: Vector2, r: float, c: Color) -> void:
+	draw_circle(p + Vector2(0,r*.15),r,Color("#102b35"))
+	draw_circle(p,r,c)
+	draw_circle(p+Vector2(-r*.25,-r*.4),r*.35,c.lightened(.35))
+	draw_arc(p+Vector2(0,r*.1),r*.72,0.2,2.7,24,c.darkened(.2),3)
 
 func _slime(p: Vector2, r: float, c: Color) -> void:
 	draw_circle(p + Vector2(0,r*.15),r,Color("#102b35"))
