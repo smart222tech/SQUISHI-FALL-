@@ -70,8 +70,6 @@ jobs:
             echo "Godot runtime errors detected"
             exit 1
           fi
-      - name: Install Android build template
-        run: godot --headless --path . --install-android-build-template --quit
       - name: Stamp unique Android version code
         run: |
           set -euo pipefail
@@ -92,7 +90,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           set -euo pipefail
-          godot --headless --verbose --path . --export-debug "Android AAB" build/SquishiFall.aab
+          godot --headless --verbose --path . --install-android-build-template --export-debug "Android AAB" build/SquishiFall.aab
           test -s build/SquishiFall.aab
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
