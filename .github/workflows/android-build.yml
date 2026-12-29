@@ -51,7 +51,13 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --import
       - name: Validate project
-        run: godot --headless --path . --quit-after 3
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E '(^|[[:space:]])(SCRIPT ERROR|ERROR):' /tmp/godot-smoke.log; then
+            echo "Godot runtime errors detected"
+            exit 1
+          fi
       - name: Export debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/build/debug.keystore
@@ -63,7 +69,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SQUISHI-FALL-Build-2-APK
+          name: SQUISHI-FALL-Android-${{ github.run_number }}-${{ github.sha }}
           path: build/SquishiFall.apk
           if-no-files-found: error
           retention-days: 14
