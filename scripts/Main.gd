@@ -11,6 +11,7 @@ const TERRAIN_END_Z := -600.0
 const TERRAIN_X_STEPS := 72
 const TERRAIN_Z_STEPS := 420
 const GRAVITY := 22.0
+const SLOPE := 0.45
 
 var mode := "menu"
 var player: CharacterBody3D
@@ -29,6 +30,8 @@ var target_x := 0.0
 var jump_ready := true
 var last_tap := -1000
 var spawn_z := -24.0
+var boulders: Array[MeshInstance3D] = []
+var boulder_timer := 6.0
 var clock := 0.0
 var hit_flash := 0.0
 var dragging := false
@@ -78,7 +81,7 @@ func _build_world() -> void:
 
 	terrain_noise.seed = randi()
 	terrain_noise.frequency = 0.035
-	terrain_noise.fractal_octaves = 5
+	terrain_noise.fractal_octaves = 3
 	terrain_noise.fractal_gain = 0.52
 	terrain_noise.fractal_lacunarity = 2.1
 	terrain_material = StandardMaterial3D.new()
@@ -88,10 +91,10 @@ func _build_world() -> void:
 	_create_terrain()
 
 func _terrain_height(x: float, z: float) -> float:
-	var broad := terrain_noise.get_noise_2d(x, z) * 4.2
-	var detail := sin(x * 0.23 + z * 0.075) * 0.75 + cos(x * 0.13 - z * 0.11) * 0.55
-	var ridge := absf(terrain_noise.get_noise_2d(x * 0.55 + 90.0, z * 0.55)) * 1.3
-	return z * 0.155 + broad + detail + ridge
+	# The slope is always steeper than the bumps, so the track never goes uphill.
+	var broad := terrain_noise.get_noise_2d(x, z) * 1.6
+	var detail := sin(x * 0.23 + z * 0.075) * 0.6 + cos(x * 0.13 - z * 0.11) * 0.4
+	return z * SLOPE + broad + detail
 
 func _create_terrain() -> void:
 	var surface := SurfaceTool.new()
@@ -107,11 +110,11 @@ func _create_terrain() -> void:
 			var c := Vector3(x0, _terrain_height(x0, z1), z1)
 			var d := Vector3(x1, _terrain_height(x1, z1), z1)
 			_add_terrain_vertex(surface, a)
-			_add_terrain_vertex(surface, b)
 			_add_terrain_vertex(surface, c)
 			_add_terrain_vertex(surface, b)
+			_add_terrain_vertex(surface, b)
+			_add_terrain_vertex(surface, c)
 			_add_terrain_vertex(surface, d)
-			_add_terrain_vertex(surface, c)
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	terrain_mesh.surface_set_material(0, terrain_material)
@@ -128,8 +131,8 @@ func _create_terrain() -> void:
 func _add_terrain_vertex(surface: SurfaceTool, point: Vector3) -> void:
 	var n := terrain_noise.get_noise_2d(point.x * 0.8, point.z * 0.8)
 	var color := Color("#4c755b").lerp(Color("#9b9270"), clampf((n + 0.35) * 0.85, 0.0, 0.8))
-	if point.y > 8.0:
-		color = color.lerp(Color("#d0c9b0"), clampf((point.y - 8.0) / 35.0, 0.0, 0.65))
+	if point.y - point.z * SLOPE > 0.6:
+		color = color.lerp(Color("#d0c9b0"), clampf((point.y - point.z * SLOPE - 0.6) / 3.0, 0.0, 0.65))
 	surface.set_color(color)
 	surface.add_vertex(point)
 
@@ -204,8 +207,8 @@ func _build_camera() -> void:
 	camera.near = 0.1
 	camera.far = 500.0
 	add_child(camera)
-	camera.global_position = player.global_position + Vector3(0.0, 6.0, 11.5)
-	camera.look_at(player.global_position + Vector3(0.0, 1.0, -8.0), Vector3.UP)
+	camera.global_position = player.global_position + Vector3(0.0, 10.0, 11.5)
+	camera.look_at(player.global_position + Vector3(0.0, -2.5, -8.0), Vector3.UP)
 	camera.current = true
 
 func _build_audio() -> void:
@@ -329,6 +332,8 @@ func _start() -> void:
 	finger = -1
 	spawn_z = -24.0
 	world_objects.clear()
+	boulders.clear()
+	boulder_timer = 6.0
 	particles.clear()
 	for child in get_tree().get_nodes_in_group("run_objects"):
 		child.queue_free()
@@ -406,8 +411,11 @@ func _process(delta: float) -> void:
 		_update_camera(delta)
 		_spawn_ahead()
 		_update_objects()
+		_update_boulders(delta)
 		if is_instance_valid(hud):
 			hud.text = "%d m     •     %d coins" % [int(distance), coins]
+			if not boulders.is_empty():
+				hud.text += "\nBOULDER! DODGE OR JUMP"
 		if player.position.x < -TERRAIN_HALF_WIDTH + 1.0 or player.position.x > TERRAIN_HALF_WIDTH - 1.0:
 			_over()
 		if player.position.y < _terrain_height(player.position.x, player.position.z) - 7.0:
@@ -431,7 +439,7 @@ func _physics_process(delta: float) -> void:
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
 	elif player.velocity.y < 0.0:
-		player.velocity.y = -0.35
+		player.velocity.y = -speed * SLOPE
 		jump_ready = true
 	player.move_and_slide()
 	var slope_pitch := atan2(player.velocity.y, maxf(absf(player.velocity.z), 0.1))
@@ -441,9 +449,9 @@ func _physics_process(delta: float) -> void:
 	player_visual.scale = Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash))
 
 func _update_camera(delta: float) -> void:
-	var desired := player.global_position + Vector3(player.velocity.x * 0.12, 6.2, 12.5)
+	var desired := player.global_position + Vector3(player.velocity.x * 0.12, 10.0, 11.5)
 	camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-delta * 3.8))
-	var look_target := player.global_position + Vector3(0.0, 1.0, -9.0)
+	var look_target := player.global_position + Vector3(0.0, -2.5, -9.0)
 	camera.look_at(look_target, Vector3.UP)
 	camera.fov = lerpf(camera.fov, 72.0 + minf(elapsed * 0.06, 7.0), delta * 1.5)
 
@@ -542,6 +550,43 @@ func _update_objects() -> void:
 		if float(item.z) > player.position.z + 15.0:
 			node.queue_free()
 			world_objects.remove_at(i)
+
+func _update_boulders(delta: float) -> void:
+	if mode != "play":
+		return
+	boulder_timer -= delta
+	if boulder_timer <= 0.0:
+		boulder_timer = randf_range(5.0, 8.0)
+		var rock := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.3
+		mesh.height = 2.6
+		mesh.radial_segments = 9
+		mesh.rings = 5
+		rock.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("#8a4b38")
+		rock.material_override = mat
+		rock.position = Vector3(player.position.x, 0.0, player.position.z + 28.0)
+		rock.position.y = _terrain_height(rock.position.x, rock.position.z) + 1.3
+		rock.add_to_group("run_objects")
+		add_child(rock)
+		boulders.append(rock)
+		_sound(90.0)
+	for i in range(boulders.size() - 1, -1, -1):
+		var rock := boulders[i]
+		var speed := 9.0 + minf(elapsed * 0.16, 8.0) + 8.0
+		rock.position.z -= speed * delta
+		rock.position.y = _terrain_height(rock.position.x, rock.position.z) + 1.3
+		rock.rotate_x(-speed * delta / 1.3)
+		var flat := Vector2(rock.position.x - player.position.x, rock.position.z - player.position.z)
+		if flat.length() < 1.7 and player.position.y < rock.position.y + 0.9:
+			_burst(player.global_position, Color("#ff8878"))
+			_over()
+			return
+		if rock.position.z < player.position.z - 40.0:
+			rock.queue_free()
+			boulders.remove_at(i)
 
 func _burst(at: Vector3, tint: Color) -> void:
 	for j in range(10):
