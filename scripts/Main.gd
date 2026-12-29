@@ -295,7 +295,27 @@ func _tone(freq: float, duration: float, song: bool = false) -> AudioStreamWAV:
 	return wav
 
 func _sound(freq: float) -> void:
-	sfx.stream = _tone(freq, 0.18)
+	# Prefer bundled CC0 samples; retain the procedural tone as a safe fallback.
+	var asset_path := ""
+	match int(freq):
+		160:
+			asset_path = "res://audio/cartoon-bonk-01.mp3"
+		660, 780:
+			asset_path = "res://audio/casino-jackpot-chime-01.mp3"
+		440:
+			asset_path = "res://audio/cartoon-pop-01.mp3"
+		110:
+			asset_path = "res://audio/body-fall-01.mp3"
+		520:
+			asset_path = "res://audio/cartoon-boing-01.mp3"
+		900, 300:
+			asset_path = "res://audio/angelic-choir-01.mp3"
+		90:
+			asset_path = "res://audio/blizzard-wind-01.mp3"
+	if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
+		sfx.stream = load(asset_path)
+	else:
+		sfx.stream = _tone(freq, 0.18)
 	sfx.play()
 
 func _clear_ui() -> void:

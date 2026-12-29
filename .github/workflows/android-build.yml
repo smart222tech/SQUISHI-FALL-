@@ -50,6 +50,16 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
           keytool -genkeypair -v -keystore build/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Download curated CC0 game sound effects
+        run: |
+          set -euo pipefail
+          mkdir -p audio
+          BASE="https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects/resolve/main/sample"
+          for file in cartoon-boing-01.mp3 cartoon-bonk-01.mp3 body-fall-01.mp3 casino-jackpot-chime-01.mp3 angelic-choir-01.mp3 blizzard-wind-01.mp3 cartoon-pop-01.mp3; do
+            curl --fail --location --retry 3 --silent --show-error "$BASE/$file" -o "audio/$file"
+            test -s "audio/$file"
+          done
+          echo "Downloaded $(find audio -maxdepth 1 -name '*.mp3' | wc -l) CC0 audio assets"
       - name: Import project
         run: godot --headless --editor --path . --import
       - name: Validate project
