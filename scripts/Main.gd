@@ -33,6 +33,20 @@ var spawn_z := -24.0
 var boulders: Array[MeshInstance3D] = []
 var boulder_timer := 6.0
 var clock := 0.0
+var braking := false
+var boost_time := 0.0
+var magnet_time := 0.0
+var shield := false
+var bubble: MeshInstance3D
+var tricking := false
+var trick_time := 0.0
+var message := ""
+var message_time := 0.0
+var avalanche: Node3D
+var avalanche_gap := 30.0
+const GAP_FIRST := 80.0
+const GAP_EVERY := 95.0
+const GAP_LENGTH := 7.0
 var hit_flash := 0.0
 var dragging := false
 var finger := -1
@@ -96,12 +110,18 @@ func _terrain_height(x: float, z: float) -> float:
 	var detail := sin(x * 0.23 + z * 0.075) * 0.6 + cos(x * 0.13 - z * 0.11) * 0.4
 	return z * SLOPE + broad + detail
 
+func _in_gap(z: float) -> bool:
+	var d := -z - GAP_FIRST
+	return d >= 0.0 and fposmod(d, GAP_EVERY) < GAP_LENGTH
+
 func _create_terrain() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for zi in range(TERRAIN_Z_STEPS):
 		var z0 := TERRAIN_START_Z + (TERRAIN_END_Z - TERRAIN_START_Z) * float(zi) / TERRAIN_Z_STEPS
 		var z1 := TERRAIN_START_Z + (TERRAIN_END_Z - TERRAIN_START_Z) * float(zi + 1) / TERRAIN_Z_STEPS
+		if _in_gap((z0 + z1) * 0.5):
+			continue
 		for xi in range(TERRAIN_X_STEPS):
 			var x0 := -TERRAIN_HALF_WIDTH + 2.0 * TERRAIN_HALF_WIDTH * float(xi) / TERRAIN_X_STEPS
 			var x1 := -TERRAIN_HALF_WIDTH + 2.0 * TERRAIN_HALF_WIDTH * float(xi + 1) / TERRAIN_X_STEPS
@@ -129,10 +149,13 @@ func _create_terrain() -> void:
 	add_child(body)
 
 func _add_terrain_vertex(surface: SurfaceTool, point: Vector3) -> void:
+	var edge := _in_gap(point.z - 2.0) or _in_gap(point.z + 2.0)
 	var n := terrain_noise.get_noise_2d(point.x * 0.8, point.z * 0.8)
 	var color := Color("#4c755b").lerp(Color("#9b9270"), clampf((n + 0.35) * 0.85, 0.0, 0.8))
 	if point.y - point.z * SLOPE > 0.6:
 		color = color.lerp(Color("#d0c9b0"), clampf((point.y - point.z * SLOPE - 0.6) / 3.0, 0.0, 0.65))
+	if edge:
+		color = Color("#e8503a")
 	surface.set_color(color)
 	surface.add_vertex(point)
 
@@ -176,7 +199,17 @@ func _build_player() -> void:
 	mouth.position = Vector3(0.0, -0.12, -0.61)
 	mouth.scale = Vector3(1.3, 0.45, 0.4)
 	player_visual.add_child(mouth)
+	bubble = _ball(1.05, Color(0.4, 0.8, 1.0, 0.3))
+	bubble.visible = false
+	player.add_child(bubble)
 	add_child(player)
+	avalanche = Node3D.new()
+	for i in range(24):
+		var lump := _ball(randf_range(2.0, 3.5), Color("#eef6ff"))
+		lump.position = Vector3(-24.0 + i % 12 * 4.4, randf_range(0.0, 1.5), i / 12 * 3.0 + 2.0)
+		avalanche.add_child(lump)
+	avalanche.visible = false
+	add_child(avalanche)
 
 func _add_eye(pos: Vector3, parent: Node3D) -> void:
 	var eye := MeshInstance3D.new()
@@ -199,6 +232,21 @@ func _add_eye(pos: Vector3, parent: Node3D) -> void:
 	pupil.material_override = pupil_mat
 	pupil.position = pos + Vector3(0.0, -0.015, -0.075)
 	parent.add_child(pupil)
+
+func _ball(radius: float, tint: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	node.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	if tint.a < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node.material_override = mat
+	return node
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -341,6 +389,16 @@ func _start() -> void:
 	player.velocity = Vector3.ZERO
 	player_visual.rotation = Vector3.ZERO
 	jump_ready = true
+	braking = false
+	boost_time = 0.0
+	magnet_time = 0.0
+	shield = false
+	bubble.visible = false
+	tricking = false
+	message_time = 0.0
+	avalanche_gap = 30.0
+	avalanche.visible = true
+	camera.global_position = player.global_position + Vector3(0.0, 10.0, 11.5)
 	_clear_ui()
 	hud = _label("0 m     •     %d coins" % coins, Vector2(12, 14), Vector2(516, 55), 24)
 	_sound(440.0)
@@ -353,6 +411,7 @@ func _over() -> void:
 	best = maxi(best, int(distance))
 	_save()
 	_clear_ui()
+	braking = false
 	_label("MOUNTAIN WIPEOUT", Vector2(20, 250), Vector2(500, 85), 36)
 	_label("%d m  •  BEST %d" % [int(distance), best], Vector2(20, 345), Vector2(500, 55), 25)
 	_button("TRY AGAIN", Vector2(100, 500), Vector2(340, 75), _start)
@@ -362,6 +421,9 @@ func _over() -> void:
 func _input(event: InputEvent) -> void:
 	if mode != "play":
 		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton:
+		var released: bool = (event is InputEventScreenTouch or event is InputEventMouseButton) and not event.pressed
+		braking = not released and event.position.y > 720.0
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var now := Time.get_ticks_msec()
@@ -414,11 +476,14 @@ func _process(delta: float) -> void:
 		_update_boulders(delta)
 		if is_instance_valid(hud):
 			hud.text = "%d m     •     %d coins" % [int(distance), coins]
+			hud.text += "\nAVALANCHE %d m  •  hold bottom to brake" % int(avalanche_gap)
 			if not boulders.is_empty():
 				hud.text += "\nBOULDER! DODGE OR JUMP"
+			if message_time > 0.0:
+				hud.text += "\n" + message
 		if player.position.x < -TERRAIN_HALF_WIDTH + 1.0 or player.position.x > TERRAIN_HALF_WIDTH - 1.0:
 			_over()
-		if player.position.y < _terrain_height(player.position.x, player.position.z) - 7.0:
+		if player.position.y < _terrain_height(player.position.x, player.position.z) - 7.0 or (_in_gap(player.position.z) and player.position.y < _terrain_height(player.position.x, player.position.z) + 0.2):
 			_over()
 		if distance >= 570.0:
 			_over()
@@ -434,6 +499,29 @@ func _physics_process(delta: float) -> void:
 	if mode != "play":
 		return
 	var speed := 9.0 + minf(elapsed * 0.16, 8.0)
+	boost_time = maxf(0.0, boost_time - delta)
+	magnet_time = maxf(0.0, magnet_time - delta)
+	message_time = maxf(0.0, message_time - delta)
+	if boost_time > 0.0:
+		speed += 10.0
+	elif braking:
+		speed *= 0.5
+	# The avalanche gains on a slow squishi and drops back otherwise.
+	var gain := -7.0 if braking and boost_time <= 0.0 else (6.0 if boost_time > 0.0 else 1.5)
+	avalanche_gap = clampf(avalanche_gap + gain * delta, 0.0, 30.0)
+	avalanche.position = Vector3(0.0, _terrain_height(0.0, player.position.z + avalanche_gap), player.position.z + avalanche_gap)
+	if avalanche_gap <= 1.0:
+		_over()
+		return
+	if tricking:
+		trick_time += delta
+		player_visual.rotation.x = -TAU * minf(trick_time / 0.9, 1.0)
+		if trick_time > 0.4 and player.is_on_floor():
+			tricking = false
+			player_visual.rotation.x = 0.0
+			coins += 30
+			_say("FLIP! +30")
+			_save()
 	player.velocity.x = move_toward(player.velocity.x, target_x - player.position.x, delta * 24.0)
 	player.velocity.z = -speed
 	if not player.is_on_floor():
@@ -443,7 +531,8 @@ func _physics_process(delta: float) -> void:
 		jump_ready = true
 	player.move_and_slide()
 	var slope_pitch := atan2(player.velocity.y, maxf(absf(player.velocity.z), 0.1))
-	player_visual.rotation.x = lerpf(player_visual.rotation.x, clampf(-slope_pitch * 0.65, -0.55, 0.55), delta * 5.0)
+	if not tricking:
+		player_visual.rotation.x = lerpf(player_visual.rotation.x, clampf(-slope_pitch * 0.65, -0.55, 0.55), delta * 5.0)
 	player_visual.rotation.z = lerpf(player_visual.rotation.z, clampf(-player.velocity.x * 0.045, -0.55, 0.55), delta * 6.0)
 	var squash := 1.0 + sin(clock * 10.0) * 0.025
 	player_visual.scale = Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash))
@@ -457,18 +546,39 @@ func _update_camera(delta: float) -> void:
 
 func _spawn_ahead() -> void:
 	while spawn_z > player.position.z - 105.0:
-		var x := randf_range(-18.0, 18.0)
+		var x := clampf(player.position.x + randf_range(-9.0, 9.0), -18.0, 18.0)
 		var roll := randf()
-		var kind := "coin" if roll < 0.35 else ("tree" if roll < 0.62 else "rock")
-		_create_world_object(kind, Vector3(x, _terrain_height(x, spawn_z), spawn_z))
-		spawn_z -= randf_range(11.0, 17.0)
+		var kind := "coin" if roll < 0.3 else ("tree" if roll < 0.5 else ("rock" if roll < 0.65 else ("ramp" if roll < 0.75 else ("boost" if roll < 0.85 else ("shield" if roll < 0.92 else "magnet")))))
+		if not (_in_gap(spawn_z) or _in_gap(spawn_z - 4.0) or _in_gap(spawn_z + 9.0)):
+			# A ramp jump is long, so no ramps shortly before a chasm.
+			if kind == "ramp":
+				for ahead in range(4, 32, 3):
+					if _in_gap(spawn_z - ahead):
+						kind = "coin"
+			_create_world_object(kind, Vector3(x, _terrain_height(x, spawn_z), spawn_z))
+		spawn_z -= randf_range(6.0, 10.0)
 
 func _create_world_object(kind: String, at: Vector3) -> void:
 	var root := Node3D.new()
 	root.position = at
 	root.add_to_group("run_objects")
 	add_child(root)
-	if kind == "rock":
+	if kind == "ramp" or kind == "boost":
+		var pad := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(3.0, 0.25, 2.6)
+		pad.mesh = box
+		var pad_mat := StandardMaterial3D.new()
+		pad_mat.albedo_color = Color("#ff9f1c") if kind == "ramp" else Color("#00e5ff")
+		pad.material_override = pad_mat
+		pad.position.y = 0.6
+		pad.rotation.x = 0.15 if kind == "ramp" else -SLOPE * 0.9
+		root.add_child(pad)
+	elif kind == "shield" or kind == "magnet":
+		var orb := _ball(0.6, Color("#2f7bff") if kind == "shield" else Color("#c93cff"))
+		orb.position.y = 1.0
+		root.add_child(orb)
+	elif kind == "rock":
 		var rock := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
 		mesh.radius = randf_range(0.65, 1.15)
@@ -529,6 +639,11 @@ func _update_objects() -> void:
 		if not is_instance_valid(node):
 			world_objects.remove_at(i)
 			continue
+		if magnet_time > 0.0 and item.kind == "coin" and node.position.distance_to(player.position) < 10.0:
+			node.position = node.position.move_toward(player.position - Vector3(0.0, 0.7, 0.0), 0.6)
+			item.x = node.position.x
+			item.y = node.position.y
+			item.z = node.position.z
 		var dx := absf(player.position.x - float(item.x))
 		var dz := absf(player.position.z - float(item.z))
 		var dy := absf(player.position.y - (float(item.y) + 0.7))
@@ -541,7 +656,33 @@ func _update_objects() -> void:
 				node.queue_free()
 				world_objects.remove_at(i)
 				continue
+			elif item.kind != "rock" and item.kind != "tree":
+				if item.kind == "ramp":
+					if not player.is_on_floor():
+						continue
+					player.velocity.y = 12.0
+					tricking = true
+					trick_time = 0.0
+				elif item.kind == "boost":
+					boost_time = 3.0
+					_say("BOOST! SMASH THE TREES")
+				elif item.kind == "shield":
+					shield = true
+					bubble.visible = true
+					_say("SHIELD")
+				else:
+					magnet_time = 8.0
+					_say("MAGNET")
+				_sound(900.0)
+				node.queue_free()
+				world_objects.remove_at(i)
+				continue
 			elif player.position.y > float(item.y) + 1.6:
+				continue
+			elif (item.kind == "tree" and boost_time > 0.0) or _use_shield():
+				_burst(node.global_position + Vector3.UP, Color("#28664e"))
+				node.queue_free()
+				world_objects.remove_at(i)
 				continue
 			else:
 				_burst(player.global_position, Color("#ff8878"))
@@ -582,11 +723,28 @@ func _update_boulders(delta: float) -> void:
 		var flat := Vector2(rock.position.x - player.position.x, rock.position.z - player.position.z)
 		if flat.length() < 1.7 and player.position.y < rock.position.y + 0.9:
 			_burst(player.global_position, Color("#ff8878"))
-			_over()
-			return
+			if not _use_shield():
+				_over()
+				return
+			rock.queue_free()
+			boulders.remove_at(i)
+			continue
 		if rock.position.z < player.position.z - 40.0:
 			rock.queue_free()
 			boulders.remove_at(i)
+
+func _say(text_value: String) -> void:
+	message = text_value
+	message_time = 2.0
+
+func _use_shield() -> bool:
+	if not shield:
+		return false
+	shield = false
+	bubble.visible = false
+	_say("SHIELD SAVED YOU")
+	_sound(300.0)
+	return true
 
 func _burst(at: Vector3, tint: Color) -> void:
 	for j in range(10):
