@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
       - name: Install Android build template
-        run: godot --headless --path . --install-android-build-template
+        run: godot --headless --path . --install-android-build-template --quit
       - name: Stamp unique Android version code
         run: |
           set -euo pipefail
