@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -70,6 +70,13 @@ jobs:
             echo "Godot runtime errors detected"
             exit 1
           fi
+      - name: Install Android build template
+        run: godot --headless --path . --install-android-build-template
+      - name: Stamp unique Android version code
+        run: |
+          set -euo pipefail
+          APP_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          sed -i "s/^version\\/code=.*/version\\/code=$APP_VERSION_CODE/" export_presets.cfg
       - name: Export debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/build/debug.keystore
@@ -78,10 +85,36 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/SquishiFall.apk
-      - name: Upload APK
+      - name: Export debug AAB
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/build/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          godot --headless --verbose --path . --export-debug "Android AAB" build/SquishiFall.aab
+          test -s build/SquishiFall.aab
+      - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
         with:
           name: SQUISHI-FALL-Android-${{ github.run_number }}-${{ github.sha }}
-          path: build/SquishiFall.apk
+          path: |
+            build/SquishiFall.apk
+            build/SquishiFall.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+      - name: Publish APK and AAB to GitHub Releases
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-build-${{ github.run_number }}
+          name: SQUISHI FALL — Android Build ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Automated Android build from commit ${{ github.sha }}.
+            APK and AAB are debug-signed CI builds for testing. A permanent Play upload key is required for production releases.
+          files: |
+            build/SquishiFall.apk
+            build/SquishiFall.aab
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
